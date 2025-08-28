@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ejercicio de lógica 🤎🤍</title>
+  <meta name="description" content="Un ejercicio de lógica con verificación automática." />
+  <style>
+    :root{
+      --bg:#0b0f14; --panel:#121823; --muted:#8aa0b5; --text:#e8f0f7; --accent:#53d3a9; --accent-2:#7bcfff; --danger:#ff7a7a;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(1200px 800px at 10% -10%, #1a2230 0%, #0b0f14 60%), var(--bg);
+      color:var(--text); display:grid; place-items:center; padding:24px;
+    }
+    .card{
+      width: min(820px, 100%);
+      background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+      overflow:hidden;
+    }
+    header{
+      padding:22px 24px; background:linear-gradient(90deg, rgba(83,211,169,0.15), rgba(123,207,255,0.12));
+      border-bottom:1px solid rgba(255,255,255,0.08);
+    }
+    h1{margin:0; font-size:clamp(20px, 3.2vw, 28px)}
+    .sub{opacity:.8; font-size:14px; margin-top:4px}
+    main{display:grid; gap:20px; padding:22px;}
+
+    .riddle{
+      background: rgba(255,255,255,0.03);
+      border:1px solid rgba(255,255,255,0.08);
+      border-radius:16px; padding:16px;
+    }
+    .clues{display:grid; gap:8px; margin:10px 0 0}
+    .clue{display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:12px; border:1px dashed rgba(255,255,255,0.09)}
+    .code{font:600 16px/1.1 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; letter-spacing:2px}
+    .tag{font-size:12px; padding:2px 8px; border-radius:999px; background:rgba(83,211,169,0.12); color:var(--accent)}
+
+    .panel{display:flex; flex-wrap:wrap; gap:12px; align-items:center}
+    input[type="text"]{
+      width:140px; padding:14px 12px; font:600 18px/1 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; letter-spacing:2px;
+      color:var(--text); background:#0e141d; border:1px solid rgba(255,255,255,0.12); border-radius:12px; outline:none;
+    }
+    input[type="text"]:focus{border-color:var(--accent)}
+    button{
+      padding:12px 16px; border:0; border-radius:12px; cursor:pointer; font-weight:700; color:#031b12;
+      background:linear-gradient(180deg, var(--accent), #3aba90); box-shadow:0 10px 24px rgba(83,211,169,0.32);
+    }
+    button.secondary{background:transparent; color:var(--text); border:1px solid rgba(255,255,255,0.15); box-shadow:none}
+
+    .result{
+      display:none; /* oculto por defecto */
+      visibility:hidden; /* no ocupa espacio */
+      padding:14px 16px; border-radius:12px; border:1px solid rgba(255,255,255,0.12)
+    }
+    .result.ok{background:rgba(83,211,169,0.10); border-color:rgba(83,211,169,0.35)}
+    .result.err{background:rgba(255,122,122,0.10); border-color:rgba(255,122,122,0.35)}
+
+    .lock{font-size:42px; filter:drop-shadow(0 6px 18px rgba(0,0,0,0.35))}
+
+    footer{padding:18px 22px; display:flex; justify-content:space-between; align-items:center; gap:12px; font-size:12px; opacity:.8}
+    footer a{color:var(--accent-2); text-decoration:none}
+
+    .confetti{position:fixed; inset:0; pointer-events:none}
+  </style>
+</head>
+<body>
+  <div class="card" role="region" aria-labelledby="titulo">
+    <header>
+      <h1 id="titulo">Candado lógico</h1>
+      <div class="sub">Descifra el código de 3 dígitos usando las pistas. 🤓 </div>
+    </header>
+
+    <main>
+      <section class="riddle" aria-labelledby="pistas-tit">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap">
+          <h2 id="pistas-tit" style="margin:0; font-size:18px">Pistas</h2>
+          <div class="lock" aria-hidden="true">🔒</div>
+        </div>
+        <div class="clues">
+          <div class="clue"><span class="code">6 8 2</span> <span class="tag">Una cifra correcta y en su lugar</span></div>
+          <div class="clue"><span class="code">6 1 4</span> <span class="tag">Una cifra correcta, pero en lugar distinto</span></div>
+          <div class="clue"><span class="code">2 0 6</span> <span class="tag">Dos cifras correctas, ambas en lugar distinto</span></div>
+          <div class="clue"><span class="code">7 3 8</span> <span class="tag">Ninguna cifra es correcta</span></div>
+          <div class="clue"><span class="code">7 8 0</span> <span class="tag">Una cifra correcta, pero en lugar distinto</span></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Ingreso de respuesta">
+        <label for="answer" style="opacity:.85">Ingresa el código de 3 dígitos:</label>
+        <input id="answer" name="answer" type="text" inputmode="numeric" autocomplete="off" minlength="3" maxlength="3" placeholder="_ _ _" aria-describedby="help" />
+        <button id="checkBtn">Comprobar</button>
+        <button class="secondary" id="hintBtn" title="Mostrar una pista extra">Pista</button>
+        <div id="help" style="font-size:12px; opacity:.7">Solo números (0–9). No se guardan datos.</div>
+      </section>
+
+      <div id="ok" class="result ok" role="status" aria-live="polite">
+        <span><h1>✅</h1></span>
+        <span><h1><strong>¡Muy bien Tiki Tiki!🤎🤍</strong> Código correcto.</h1></span>
+      </div>
+      <div id="err" class="result err" role="status" aria-live="polite">
+        <span>⚠️</span>
+        <span id="errText">Código incorrecto. Vuelve a intentarlo.</span>
+      </div>
+    </main>
+
+    <footer>
+      <div>Hecho con 🤎🤍 para practicar lógica.</div>
+      <div>
+        <a href="#" id="reveal">(ver solución)</a>
+      </div>
+    </footer>
+  </div>
+
+  <canvas class="confetti" id="confetti" width="0" height="0"></canvas>
+
+  <script>
+    // --- Configuración del acertijo ---
+    const SOL = "042"; // ✅ Solución del candado
+
+    const $ = (sel)=>document.querySelector(sel);
+    const answer = $('#answer');
+    const ok = $('#ok');
+    const err = $('#err');
+    const errText = $('#errText');
+    const reveal = $('#reveal');
+    const hintBtn = $('#hintBtn');
+
+    // Validación básica del input
+    answer.addEventListener('input', () => {
+      answer.value = answer.value.replace(/\D/g, '').slice(0,3);
+    });
+    answer.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ $('#checkBtn').click(); } });
+
+    // Comprobar respuesta
+    $('#checkBtn').addEventListener('click', () => {
+      const val = answer.value.padEnd(3,' ').trim();
+      if(val.length !== 3){
+        showError('Ingresa 3 dígitos.');
+        return;
+      }
+      if(val === SOL){
+        showOk();
+      } else {
+        const correct = countOverlap(val, SOL);
+        showError(correct>0 ? `No es. Tienes ${correct} cifra${correct>1?'s':''} correcta${correct>1?'s':''}.` : 'Código incorrecto. Vuelve a intentarlo.');
+      }
+    });
+
+    // Pista extra
+    hintBtn.addEventListener('click', () => {
+      alert('Pista: El 0 forma parte del código, pero no va en la tercera posición.');
+    });
+
+    // Ver solución
+    reveal.addEventListener('click', (e)=>{
+      e.preventDefault();
+      if(confirm('¿Seguro que quieres ver la solución?')){
+        answer.value = SOL;
+        showOk();
+      }
+    });
+
+    function showOk(){
+      err.style.display='none';
+      err.style.visibility='hidden';
+      ok.style.display='flex';
+      ok.style.visibility='visible';
+      popConfetti();
+      document.querySelector('.lock').textContent = '🔓';
+    }
+    function showError(msg){
+      ok.style.display='none';
+      ok.style.visibility='hidden';
+      err.style.display='flex';
+      err.style.visibility='visible';
+      errText.textContent = msg;
+    }
+    function countOverlap(a,b){
+      const ca = {}; const cb = {};
+      for(const ch of a){ ca[ch]=(ca[ch]||0)+1; }
+      for(const ch of b){ cb[ch]=(cb[ch]||0)+1; }
+      let sum=0; for(const k in ca){ sum += Math.min(ca[k]||0, cb[k]||0); }
+      return sum;
+    }
+
+    // --- Mini confetti ---
+    const canvas = document.getElementById('confetti');
+    const ctx = canvas.getContext('2d');
+    function resize(){ canvas.width = innerWidth; canvas.height = innerHeight; }
+    addEventListener('resize', resize); resize();
+
+    let flakes = [];
+    function popConfetti(){
+      const N = 120;
+      flakes = [...Array(N)].map(()=>({
+        x: innerWidth/2 + (Math.random()-0.5)*120,
+        y: innerHeight/2,
+        r: 2 + Math.random()*3,
+        vx: (Math.random()-0.5)*6,
+        vy: - (2 + Math.random()*4),
+        life: 60 + Math.random()*40
+      }));
+      animate();
+      setTimeout(()=>{ flakes = []; }, 2000);
+    }
+    function animate(){
+      if(!flakes.length) return;
+      requestAnimationFrame(animate);
+      ctx.clearRect(0,0,canvas.width, canvas.height);
+      for(const f of flakes){
+        f.life -= 1; if(f.life<=0) continue;
+        f.vy += 0.12;
+        f.x += f.vx; f.y += f.vy;
+        ctx.globalAlpha = Math.max(0, f.life/100);
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI*2);
+        ctx.fillStyle = ['#53d3a9','#7bcfff','#ffd46b','#ff7a7a'][ (Math.random()*4)|0 ];
+        ctx.fill();
+      }
+    }
+
+    setTimeout(()=>answer.focus(), 100);
+  </script>
+</body>
+</html>
