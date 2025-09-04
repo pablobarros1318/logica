@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Desafío Encadenado ++ 🔐</title>
+  <meta name="description" content="Aventura lógica en 4 etapas: deducción, código secreto, cifrado César y luces. Todo en un HTML listo para Vercel." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#1f1511; --panel:#2a1d17ee; --text:#f4f1ee; --muted:#c9c3bd;
+      --accent:#8b5e3c; --accent2:#a67c52; --danger:#d65a4a; --card:#2b201b;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,Arial;
+      background: radial-gradient(1000px 600px at 10% -10%, #241a16, transparent),
+                  radial-gradient(900px 500px at 110% 10%, #2a1e19, transparent),
+                  var(--bg);
+      color:var(--text); min-height:100svh; display:grid; place-items:center; padding:20px;
+    }
+    .card{ width:100%; max-width:880px; background:linear-gradient(180deg,#241a16,#201612 60%,#1b130f);
+      border:1px solid #3b2b1f; border-radius:24px; box-shadow:0 30px 60px rgba(0,0,0,.45); overflow:hidden; }
+    header{ padding:22px 22px 0 22px;}
+    .badge{display:inline-flex;gap:8px;align-items:center;background:#3a2b22;border:1px solid #6e5241;color:#eddccc;padding:6px 10px;border-radius:999px;font-weight:600;font-size:12px;letter-spacing:.2px}
+    h1{font-size:clamp(22px,2.4vw,30px);margin:14px 0 8px}
+    p.lead{color:var(--muted);margin:0 0 12px}
+    .body{padding:6px 22px 22px}
+    .panel{background:var(--card);border:1px solid #5a4336;padding:18px;border-radius:16px}
+    .cols{display:grid;grid-template-columns:1fr;gap:14px}
+    @media(min-width:860px){.cols{grid-template-columns:1.1fr .9fr}}
+    .msg{font-weight:600;margin-top:10px}
+    .msg.ok{color:#86efac}.msg.err{color:var(--danger)}
+    .chip{padding:4px 8px;border-radius:999px;border:1px solid #6e5241;background:#3a2b22;color:#eddccc}
+    .chip.active{background:#6e5241;color:#fff}
+    .opt{background:linear-gradient(180deg,#e7e2dd,#cdbdab);color:#2b201b;font-weight:800;padding:10px 14px;border-radius:12px;border:none;cursor:pointer}
+    .opt.bad{animation:shake .3s}@keyframes shake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(2px)}30%,50%,70%{transform:translateX(-4px)}40%,60%{transform:translateX(4px)}}
+    .reveal{margin-top:16px;padding:16px;border-radius:16px;border:1px dashed #6e5241;background:#2a1d17;display:none}
+    .reveal.show{display:block;animation:pop .25s ease-out both}
+    @keyframes pop{from{transform:scale(.98);opacity:.6}to{transform:scale(1);opacity:1}}
+    footer{padding:16px 22px 22px;color:#c9c3bd;font-size:12px;display:flex;justify-content:space-between;align-items:center}
+    .tiny{font-size:11px;opacity:.8}
+    .steps{display:flex;gap:8px;list-style:none;padding:0;margin:0 0 8px 0;flex-wrap:wrap}
+    .steps li{border:1px solid #6e5241;border-radius:10px;padding:4px 8px}
+    .steps li.done{background:#6e5241;color:#fff}
+    .btnrow{display:flex;gap:10px;flex-wrap:wrap}
+    input[type=\"text\"], input[type=\"number\"]{width:100%; padding:10px 12px; border-radius:12px; border:1px solid #5a4336; background:#201612; color:var(--text); font-size:16px}
+    .grid{display:grid;grid-template-columns:repeat(3,42px);gap:8px}
+    .cell{width:42px;height:42px;display:grid;place-items:center;border-radius:8px;border:1px solid #6e5241;background:#3a2b22;cursor:pointer}
+    .cell.on{background:#a67c52}
+    .slider{width:100%}
+  </style>
+</head>
+<body>
+  <main class="card" role="main" aria-labelledby="app-title">
+    <header>
+      <div class="badge"> Para <strong id="playerName">_____</strong></div>
+      <h1 id="app-title">Desafío encadenado🔒</h1>
+      <p class="lead">4 etapas.</p>
+    </header>
+
+    <section class="body">
+      <!-- Etapas -->
+      <section class="panel">
+        <ol class="steps" id="stepBar">
+          <li id="s1">1) Deducción</li>
+          <li id="s2">2) Código secreto</li>
+          <li id="s3">3) Cifrado César</li>
+          <li id="s4">4) Luces</li>
+        </ol>
+
+        <!-- 1) Deducción: 3 puertas, exactamente una frase es verdadera -->
+        <div id="step1">
+          <h3>Paso 1 — ¿Qué puerta abrís?</h3>
+          <p class="tiny">Exactamente <em>una</em> afirmación es verdadera.</p>
+          <div class="panel tiny" style="margin-top:8px">
+            <p><strong>Puerta A:</strong> “La puerta C es la correcta.”</p>
+            <p><strong>Puerta B:</strong> “Esta puerta NO es la correcta.”</p>
+            <p><strong>Puerta C:</strong> “La puerta A miente.”</p>
+          </div>
+          <div class="btnrow" style="margin-top:8px">
+            <button class="opt" data-door="A">Abrir A</button>
+            <button class="opt" data-door="B">Abrir B</button>
+            <button class="opt" data-door="C">Abrir C</button>
+          </div>
+          <div class="msg" id="fb1"></div>
+        </div>
+
+        <!-- 2) Código secreto: bulls & cows 3 dígitos (sin repetidos). Feedback: aciertos en lugar y en número -->
+        <div id="step2" hidden>
+          <h3>Paso 2 — Descubrí el código de 3 dígitos</h3>
+          <p class="tiny">No hay dígitos repetidos. Tenés 8 intentos. Feedback: <strong>x</strong> en lugar correcto, <strong>y</strong> correcto pero en otra posición.</p>
+          <div class="btnrow" style="align-items:center">
+            <input id="guess" type="number" inputmode="numeric" placeholder="Ej: 407" maxlength="3" />
+            <button id="tryBtn" class="opt">Probar</button>
+          </div>
+          <div id="log" class="tiny" style="margin-top:8px; white-space:pre-wrap"></div>
+          <div class="msg" id="fb2"></div>
+        </div>
+
+        <!-- 3) César: mover slider hasta leer la palabra oculta -->
+        <div id="step3" hidden>
+          <h3>Paso 3 — Girá el cifrado César</h3>
+          <p class="tiny">Mové el deslizador para descifrar el texto. Pista: debería leerse algo muy <em>Calamar</em>.</p>
+          <div class="panel" style="margin-top:8px">
+            <div class="tiny">Cifrado:</div>
+            <div id="cipher" style="font-weight:800;letter-spacing:1px;margin:6px 0 10px">WODYLUKL</div>
+            <input id="shift" type="range" min="0" max="25" value="0" class="slider" />
+            <div class="tiny">Desplazamiento: <span id="shiftVal">0</span></div>
+            <div style="margin-top:8px">Descifrado: <strong id="plain">WODYLUKL</strong></div>
+            <div class="btnrow" style="margin-top:8px"><button id="confirmPlain" class="opt">Confirmar</button></div>
+          </div>
+          <div class="msg" id="fb3"></div>
+        </div>
+
+        <!-- 4) Luces (Lights Out 3x3). Objetivo: todas encendidas -->
+        <div id="step4" hidden>
+          <h3>Paso 4 — Luces encendidas</h3>
+          <p class="tiny">Tocá las casillas. Cada toque cambia esa casilla y sus vecinas. Objetivo: <strong>todas</strong> prendidas.</p>
+          <div id="grid" class="grid" style="margin:8px 0"></div>
+          <div class="msg" id="fb4"></div>
+        </div>
+
+        <!-- Revelación -->
+        <div id="reveal" class="reveal" aria-hidden="true">
+          <h2 id="revealTitle">🎉 ¡Correcto!</h2>
+          <p id="revealMsg">Muy bien Tiki Tiki 🤎🤍 Te ganaste una cucharada de Nesquik!</p>
+          <img id="revealImg" alt="Imagen sorpresa" width="50%" src="https://cdn.discordapp.com/attachments/1275274754844131401/1412954193425072168/IMG-20250704-WA0096.jpg?ex=68ba2ba3&is=68b8da23&hm=eaa743187ffeb3bcf865461c867040f753e3694f6d57fe8032f883ecf8e2d8b3&" />
+        </div>
+      </section>
+
+    </section>
+
+    <footer>
+      <div class="tiny">Hecho con 🤎🤍 para <span id="playerNameFoot"></span></div>
+      <button id="resetBtn" class="opt" style="margin-top:8px">Reiniciar</button>
+    </footer>
+  </main>
+
+<script>
+  // Config
+  const CONFIG = {
+    name: "Tiki Tiki",
+    successMsg: "Muy bien Tiki Tiki 🤎🤍",
+    imageUrl: "https://cdn.discordapp.com/attachments/1275274754844131401/1412954193425072168/IMG-20250704-WA0096.jpg?ex=68ba2ba3&is=68b8da23&hm=eaa743187ffeb3bcf865461c867040f753e3694f6d57fe8032f883ecf8e2d8b3&"
+  };
+  const qs = new URLSearchParams(location.search);
+  if(qs.get('name')) CONFIG.name = qs.get('name');
+  if(qs.get('msg')) CONFIG.successMsg = qs.get('msg');
+  if(qs.get('img')) CONFIG.imageUrl = qs.get('img');
+  document.getElementById('playerName').textContent = CONFIG.name;
+  document.getElementById('playerNameFoot').textContent = CONFIG.name;
+
+  // Helpers
+  const stepBar = [document.getElementById('s1'), document.getElementById('s2'), document.getElementById('s3'), document.getElementById('s4')];
+  function setDone(i){ stepBar[i-1].classList.add('done'); }
+  function goto(n){
+    for(let i=1;i<=4;i++){ document.getElementById('step'+i).hidden = i!==n; }
+    for(let i=1;i<n;i++) setDone(i);
+  }
+
+  // Paso 1: deducción
+  (function(){
+    const fb = document.getElementById('fb1');
+    const buttons = document.querySelectorAll('#step1 .opt');
+    function evaluate(correct){
+      // A: "C correcta", B: "B no es correcta", C: "A miente"
+      const truth = {A:false, B:false, C:false};
+      truth.A = (correct==='C');
+      truth.B = (correct!=='B');
+      truth.C = !truth.A; // "A miente" => A es falsa
+      // exactamente una verdadera
+      const count = Object.values(truth).filter(Boolean).length;
+      return count===1;
+    }
+    buttons.forEach(b=> b.addEventListener('click', ()=>{
+      const pick = b.dataset.door;
+      // buscamos cuál puerta hace que solo 1 enunciado sea verdadero
+      const candidates = ['A','B','C'].filter(d => evaluate(d));
+      const answer = candidates[0]; // única solución
+      if(pick===answer){
+        fb.textContent = '¡Bien! La puerta '+answer+' era la única consistente.';
+        fb.className = 'msg ok'; goto(2);
+      } else {
+        fb.textContent = 'Mmm, no. Pensá en cuántas frases quedan verdaderas si abrís '+pick+'.';
+        fb.className = 'msg err'; b.classList.add('bad'); setTimeout(()=>b.classList.remove('bad'),350);
+      }
+    }));
+  })();
+
+  // Paso 2: código secreto (bulls & cows)
+  (function(){
+    const fb = document.getElementById('fb2');
+    const log = document.getElementById('log');
+    const inp = document.getElementById('guess');
+    const btn = document.getElementById('tryBtn');
+    let attempts = 8;
+    // Generamos secreto pseudo-determinístico a partir del nombre (para que sea "de la persona")
+    function seedFromName(n){ let s=0; for(const c of (n||'')) s=(s*31 + c.charCodeAt(0))>>>0; return s; }
+    function rng(seed){ let x=seed||1234567; return ()=> (x = (1103515245*x + 12345) % 2**31) / 2**31; }
+    const r = rng(seedFromName(CONFIG.name));
+    const digits = Array.from({length:10}, (_,i)=>i);
+    // Mezclamos y tomamos 3 sin repetidos
+    for(let i=digits.length-1;i>0;i--){ const j=Math.floor(r()* (i+1)); [digits[i],digits[j]]=[digits[j],digits[i]]; }
+    const secret = digits.slice(0,3).join('');
+    function score(guess){
+      const g = guess.split(''); const s = secret.split('');
+      let bulls=0, cows=0;
+      g.forEach((d,i)=>{ if(d===s[i]) bulls++; else if(s.includes(d)) cows++; });
+      return {bulls,cows};
+    }
+    function valid(x){ return /^\d{3}$/.test(x) && new Set(x).size===3; }
+    btn.addEventListener('click', ()=>{
+      const val = (inp.value||'').trim();
+      if(!valid(val)){ fb.textContent='Ingresá 3 dígitos sin repetir (ej. 407)'; fb.className='msg err'; return; }
+      attempts--;
+      const {bulls, cows} = score(val);
+      log.textContent += `${val} → ${bulls} en lugar, ${cows} en otra pos.  (Intentos: ${attempts})\n`;
+      if(bulls===3){ fb.textContent='¡Crack! Código descubierto. A por el Paso 3.'; fb.className='msg ok'; goto(3); return; }
+      if(attempts<=0){ fb.textContent=`Sin intentos. Pista: el primero es ${secret[0]}.`; fb.className='msg err'; attempts=2; }
+      inp.value=''; inp.focus();
+    });
+  })();
+
+  // Paso 3: César (objetivo: PLATENSE)
+  (function(){
+    const cipherEl = document.getElementById('cipher');
+    const plainEl = document.getElementById('plain');
+    const shiftEl = document.getElementById('shift');
+    const shiftVal = document.getElementById('shiftVal');
+    const confirm = document.getElementById('confirmPlain');
+    const fb = document.getElementById('fb3');
+    // Usamos un cifrado fijo de "PLATENSE" con desplazamiento 7 => WODYLUKL
+    const target = 'PLATENSE';
+    const cipher = 'WSHALUZL';
+    cipherEl.textContent = cipher;
+    function decode(s, k){
+      const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      return s.replace(/[A-Z]/g, ch=> A[(A.indexOf(ch)-k+26)%26]);
+    }
+    function update(){
+      const k = parseInt(shiftEl.value,10);
+      shiftVal.textContent = k;
+      plainEl.textContent = decode(cipher, k);
+    }
+    update();
+    shiftEl.addEventListener('input', update);
+    confirm.addEventListener('click', ()=>{
+      if(plainEl.textContent === target){ fb.textContent='¡Eso es! Vamos al Paso 4.'; fb.className='msg ok'; goto(4); }
+      else { fb.textContent='Aún no coincide. ¿Y si probás otro desplazamiento?'; fb.className='msg err'; }
+    });
+  })();
+
+  // Paso 4: Luces (Lights Out 3x3) — objetivo todo encendido
+  (function(){
+    const grid = document.getElementById('grid');
+    const fb = document.getElementById('fb4');
+    const N=3;
+    const state = Array.from({length:N}, ()=> Array.from({length:N}, ()=> Math.random()<0.5?1:0 ));
+    function idx(i,j){ return i*N+j; }
+    function render(){
+      grid.innerHTML='';
+      for(let i=0;i<N;i++){
+        for(let j=0;j<N;j++){
+          const d = document.createElement('div');
+          d.className = 'cell'+(state[i][j]?' on':'');
+          d.dataset.i=i; d.dataset.j=j;
+          grid.appendChild(d);
+        }
+      }
+    }
+    function toggle(i,j){
+      [[i,j],[i-1,j],[i+1,j],[i,j-1],[i,j+1]].forEach(([x,y])=>{
+        if(x>=0&&x<N&&y>=0&&y<N){ state[x][y]^=1; }
+      });
+    }
+    function solved(){ return state.every(row=> row.every(v=> v===1)); }
+    grid.addEventListener('click', e=>{
+      const d = e.target.closest('.cell'); if(!d) return;
+      toggle(parseInt(d.dataset.i,10), parseInt(d.dataset.j,10));
+      render();
+      if(solved()){ fb.textContent='¡Luces encendidas!'; fb.className='msg ok'; reveal(); }
+    });
+    render();
+  })();
+
+  function reveal(){
+    document.getElementById('reveal').classList.add('show');
+    document.getElementById('reveal').setAttribute('aria-hidden','false');
+    document.getElementById('revealMsg').textContent = CONFIG.successMsg;
+    document.getElementById('revealImg').src = CONFIG.imageUrl;
+    try{ localStorage.setItem('solved','1'); }catch{}
+  }
+
+  document.getElementById('resetBtn').addEventListener('click', ()=> location.reload());
+</script>
+</body>
+</html>
